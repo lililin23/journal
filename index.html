@@ -1,0 +1,2006 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>気分トラッキング日記</title>
+  <style>
+    :root {
+      --main: #639922;
+      --main-dark: #45710f;
+      --light: #eaf3de;
+      --border: #c0dd97;
+      --text: #27500a;
+      --muted: #6d8356;
+      --bg: #f7faf2;
+      --white: #ffffff;
+      --danger: #b94b3e;
+      --shadow: 0 18px 40px rgba(56, 91, 24, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(192, 221, 151, 0.36), transparent 34rem),
+        var(--bg);
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+    }
+
+    .menu-backdrop {
+      display: none;
+    }
+
+    .side-menu {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 20px;
+      background: rgba(255, 255, 255, 0.86);
+      border-right: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      margin: 0 0 24px;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+
+    .brand span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .nav {
+      display: grid;
+      gap: 10px;
+    }
+
+    .nav-button {
+      width: 100%;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 13px 14px;
+      color: var(--text);
+      background: transparent;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .nav-button.is-active,
+    .nav-button:hover {
+      border-color: var(--border);
+      background: var(--light);
+    }
+
+    .content {
+      width: min(1360px, 100%);
+      margin: 0 auto;
+      padding: 28px;
+    }
+
+    .topbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .menu-button {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--text);
+      background: var(--white);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.is-active {
+      display: block;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .eyebrow {
+      margin: 0 0 6px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    h1,
+    h2,
+    h3 {
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    h1 {
+      font-size: clamp(26px, 4vw, 40px);
+    }
+
+    h2 {
+      font-size: 22px;
+    }
+
+    h3 {
+      font-size: 17px;
+    }
+
+    .card,
+    .entry-card {
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+    }
+
+    .card {
+      padding: 22px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 22px;
+    }
+
+    .field {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field-title {
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .today {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 14px;
+      background: var(--light);
+      font-weight: 800;
+    }
+
+    .mood-list,
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mood-button,
+    .tag-button,
+    .pill-button {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text);
+      background: var(--white);
+      font-weight: 800;
+    }
+
+    .mood-button {
+      width: 52px;
+      height: 52px;
+      font-size: 25px;
+    }
+
+    .mood-button.is-selected,
+    .tag-button.is-selected,
+    .pill-button.is-active {
+      border-color: var(--main);
+      color: var(--main-dark);
+      background: var(--light);
+      box-shadow: inset 0 0 0 2px rgba(99, 153, 34, 0.14);
+    }
+
+    .tag-button {
+      min-height: 38px;
+      padding: 0 14px;
+    }
+
+    .tag-button.is-selected::before {
+      content: "✓ ";
+    }
+
+    textarea,
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 15px;
+      color: var(--text);
+      background: var(--white);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 180px;
+      resize: vertical;
+    }
+
+    textarea:focus,
+    input[type="text"]:focus {
+      border-color: var(--main);
+      box-shadow: 0 0 0 4px rgba(99, 153, 34, 0.16);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+
+    .primary-button,
+    .secondary-button,
+    .danger-button {
+      min-height: 44px;
+      border: 0;
+      border-radius: 14px;
+      padding: 0 18px;
+      font-weight: 900;
+    }
+
+    .primary-button {
+      color: var(--white);
+      background: var(--main);
+    }
+
+    .primary-button:hover {
+      background: var(--main-dark);
+    }
+
+    .secondary-button {
+      color: var(--text);
+      background: var(--light);
+    }
+
+    .danger-button {
+      color: var(--white);
+      background: var(--danger);
+    }
+
+    .calendar-toolbar,
+    .graph-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+    }
+
+    .weekday {
+      padding: 0 8px 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    .calendar-day {
+      min-height: 78px;
+      border: 1px solid rgba(192, 221, 151, 0.72);
+      border-radius: 14px;
+      padding: 8px 10px;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.78);
+      text-align: left;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .calendar-day:hover {
+      border-color: var(--main);
+      box-shadow: 0 10px 24px rgba(56, 91, 24, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .calendar-day.is-other-month {
+      color: #9aaa8a;
+      background: rgba(255, 255, 255, 0.44);
+    }
+
+    .calendar-day.is-selected {
+      border-color: var(--main);
+      background: var(--light);
+      box-shadow: inset 0 0 0 2px rgba(99, 153, 34, 0.16);
+    }
+
+    .day-number {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 24px;
+      margin: 0 0 6px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .calendar-day.has-entry .day-number {
+      color: var(--white);
+      background: var(--main);
+    }
+
+    .day-moods {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      font-size: 18px;
+    }
+
+    .day-mood {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 27px;
+      height: 27px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 2px 8px rgba(56, 91, 24, 0.08);
+    }
+
+    .day-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 27px;
+      height: 27px;
+      border-radius: 999px;
+      padding: 0 7px;
+      color: var(--main-dark);
+      background: rgba(234, 243, 222, 0.9);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .layout-two {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.55fr);
+      gap: 20px;
+    }
+
+    .entry-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .entry-card {
+      padding: 16px;
+    }
+
+    .entry-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .entry-mood {
+      font-size: 25px;
+    }
+
+    .entry-text {
+      white-space: pre-wrap;
+      line-height: 1.7;
+    }
+
+    .entry-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .entry-tag {
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: var(--main-dark);
+      background: var(--light);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .small-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .small-actions button {
+      min-height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0 12px;
+      color: var(--text);
+      background: var(--white);
+      font-weight: 800;
+    }
+
+    .empty {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-button {
+      min-height: 38px;
+      padding: 0 14px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      gap: 18px;
+    }
+
+    .summary-panel {
+      display: grid;
+      gap: 14px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .summary-message {
+      margin: 0;
+      border-radius: 16px;
+      padding: 16px;
+      color: var(--main-dark);
+      background: var(--light);
+      font-weight: 800;
+      line-height: 1.7;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .summary-stat {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      background: var(--white);
+    }
+
+    .summary-stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .summary-stat strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 24px;
+    }
+
+    .rank-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .rank-row {
+      display: grid;
+      grid-template-columns: 54px 1fr 44px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .rank-row.is-tag {
+      grid-template-columns: minmax(92px, 0.34fr) 1fr 44px;
+    }
+
+    .rank-label {
+      font-size: 26px;
+      text-align: center;
+    }
+
+    .rank-label.is-tag {
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 900;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rank-bar {
+      height: 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #eef6e5;
+    }
+
+    .rank-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--main);
+    }
+
+    .rank-count {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 900;
+      text-align: right;
+    }
+
+    .tag-manage {
+      display: grid;
+      gap: 14px;
+    }
+
+    .settings-stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .setting-panel {
+      display: grid;
+      gap: 14px;
+    }
+
+    .setting-note {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .import-export-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tag-input-row,
+    .mood-input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .custom-tag-row,
+    .custom-mood-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: var(--white);
+      font-weight: 800;
+    }
+
+    .custom-mood-row span {
+      font-size: 24px;
+    }
+
+    .delete-tag,
+    .delete-mood {
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 10px;
+      color: var(--danger);
+      background: #f8e8e4;
+      font-weight: 900;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 860px) {
+      .app {
+        display: block;
+      }
+
+      .topbar {
+        display: flex;
+      }
+
+      .side-menu {
+        position: fixed;
+        z-index: 20;
+        inset: 0 auto 0 0;
+        width: min(82vw, 300px);
+        transform: translateX(-105%);
+        transition: transform 0.2s ease;
+      }
+
+      .side-menu.is-open {
+        transform: translateX(0);
+      }
+
+      .menu-backdrop.is-open {
+        position: fixed;
+        z-index: 10;
+        inset: 0;
+        display: block;
+        border: 0;
+        background: rgba(39, 80, 10, 0.28);
+      }
+
+      .content {
+        padding: 18px;
+      }
+
+      .layout-two {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .page-head,
+      .calendar-toolbar,
+      .graph-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .calendar-day {
+        min-height: 70px;
+        border-radius: 12px;
+        padding: 7px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .card {
+        padding: 16px;
+      }
+
+      .calendar-grid {
+        font-size: 13px;
+      }
+
+      .day-moods {
+        font-size: 15px;
+      }
+
+      .tag-input-row,
+      .mood-input-row {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <button class="menu-backdrop" id="menu-backdrop" type="button" aria-label="メニューを閉じる"></button>
+
+    <aside class="side-menu" id="side-menu" aria-label="画面メニュー">
+      <h1 class="brand">気分日記<span>Journal & Mood Tracker</span></h1>
+      <nav class="nav">
+        <button class="nav-button is-active" type="button" data-screen="record">記録</button>
+        <button class="nav-button" type="button" data-screen="calendar">カレンダー</button>
+        <button class="nav-button" type="button" data-screen="graph">気分サマリー</button>
+        <button class="nav-button" type="button" data-screen="settings">設定</button>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <div class="topbar">
+        <button class="menu-button" id="menu-button" type="button" aria-label="メニューを開く">☰</button>
+        <strong>気分日記</strong>
+      </div>
+
+      <section class="screen is-active" id="screen-record" aria-labelledby="record-title">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">今日の記録</p>
+            <h1 id="record-title">気持ちを書き残す</h1>
+          </div>
+          <span class="today" id="today-label"></span>
+        </div>
+
+        <form class="card form-grid" id="diary-form">
+          <input type="hidden" id="entry-id">
+
+          <div class="field">
+            <span class="field-title">気分アイコン</span>
+            <div class="mood-list" id="mood-list" aria-label="気分アイコン"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-title">感情タグ</span>
+            <div class="tag-list" id="tag-list" aria-label="感情タグ"></div>
+          </div>
+
+          <div class="field">
+            <label class="field-title" for="diary-text">日記本文</label>
+            <textarea id="diary-text" placeholder="今日あったこと、感じたことを自由に書いてください。"></textarea>
+          </div>
+
+          <div class="actions">
+            <button class="secondary-button" id="cancel-edit" type="button" hidden>編集をやめる</button>
+            <button class="primary-button" id="save-button" type="submit">保存する</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="screen" id="screen-calendar" aria-labelledby="calendar-title">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">月ごとの振り返り</p>
+            <h1 id="calendar-title">カレンダー</h1>
+          </div>
+        </div>
+
+        <div class="layout-two">
+          <div>
+            <div class="calendar-toolbar">
+              <button class="secondary-button" id="prev-month" type="button">前の月</button>
+              <h2 id="calendar-month"></h2>
+              <button class="secondary-button" id="next-month" type="button">次の月</button>
+            </div>
+            <div class="card calendar-card">
+              <div class="calendar-grid" id="calendar-grid"></div>
+            </div>
+          </div>
+
+          <aside class="card">
+            <h2 id="selected-date-title">選択日の記録</h2>
+            <div class="entry-list" id="selected-entry-list"></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-graph" aria-labelledby="graph-title">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">感情の傾向</p>
+            <h1 id="graph-title">気分サマリー</h1>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="graph-toolbar">
+            <h2 id="graph-range-title"></h2>
+            <div class="pill-group" aria-label="表示期間">
+              <button class="pill-button is-active" type="button" data-range="week">週</button>
+              <button class="pill-button" type="button" data-range="month">月</button>
+            </div>
+          </div>
+          <div class="summary-grid" aria-live="polite">
+            <section class="summary-panel" aria-labelledby="mood-summary-title">
+              <h3 id="mood-summary-title">よく使った気分</h3>
+              <p class="summary-message" id="summary-message"></p>
+              <div class="summary-stats">
+                <div class="summary-stat">
+                  <span>投稿数</span>
+                  <strong id="summary-entry-count">0</strong>
+                </div>
+                <div class="summary-stat">
+                  <span>記録日数</span>
+                  <strong id="summary-day-count">0</strong>
+                </div>
+                <div class="summary-stat">
+                  <span>一番多い気分</span>
+                  <strong id="summary-top-mood">-</strong>
+                </div>
+              </div>
+              <div class="rank-list" id="mood-rank-list"></div>
+            </section>
+
+            <section class="summary-panel" aria-labelledby="tag-summary-title">
+              <h3 id="tag-summary-title">多かった感情タグ</h3>
+              <div class="rank-list" id="tag-rank-list"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-settings" aria-labelledby="settings-title">
+        <div class="page-head">
+          <div>
+            <p class="eyebrow">自分用に整える</p>
+            <h1 id="settings-title">設定</h1>
+          </div>
+        </div>
+
+        <div class="settings-stack">
+          <div class="card setting-panel">
+            <h2>データ移行</h2>
+            <p class="setting-note">PCで書き出したJSONファイルをスマホで読み込むと、日記・カスタムタグ・追加アイコンを引き継げます。</p>
+            <div class="import-export-actions">
+              <button class="primary-button" id="export-json" type="button">JSONを書き出す</button>
+              <button class="secondary-button" id="import-json" type="button">JSONを読み込む</button>
+              <input class="sr-only" id="import-json-file" type="file" accept="application/json,.json">
+            </div>
+          </div>
+
+          <div class="card setting-panel">
+            <h2>気分アイコン</h2>
+            <div class="mood-input-row">
+              <label class="sr-only" for="custom-mood-input">追加する気分アイコン</label>
+              <input id="custom-mood-input" type="text" maxlength="4" placeholder="例: 😎">
+              <button class="primary-button" id="add-custom-mood" type="button">追加</button>
+            </div>
+            <div class="entry-list" id="custom-mood-list"></div>
+          </div>
+
+          <div class="card setting-panel">
+            <h2>カスタムタグ</h2>
+            <div class="tag-input-row">
+              <label class="sr-only" for="custom-tag-input">追加するタグ</label>
+              <input id="custom-tag-input" type="text" placeholder="例: 読書、運動、仕事">
+              <button class="primary-button" id="add-custom-tag" type="button">追加</button>
+            </div>
+            <div class="entry-list" id="custom-tag-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const ENTRY_KEY = "diary_entries";
+    const CUSTOM_TAG_KEY = "diary_custom_tags";
+    const CUSTOM_MOOD_KEY = "diary_custom_moods";
+    const EXPORT_VERSION = 1;
+
+    const defaultMoods = [
+      { icon: "😊", score: 5 },
+      { icon: "😢", score: 1 },
+      { icon: "😌", score: 4 },
+      { icon: "😴", score: 3 },
+      { icon: "🔥", score: 5 },
+      { icon: "😤", score: 1 },
+      { icon: "😟", score: 2 },
+      { icon: "🥰", score: 4 },
+    ];
+
+    const defaultTags = ["嬉しい", "悲しい", "疲れた", "イライラ", "穏やか", "やる気", "不安", "感謝"];
+    const weekLabels = ["日", "月", "火", "水", "木", "金", "土"];
+
+    let entries = loadEntries();
+    let customTags = loadCustomTags();
+    let customMoods = loadCustomMoods();
+    let selectedMood = "😊";
+    let selectedTags = [];
+    let currentScreen = "record";
+    let calendarDate = new Date();
+    let selectedCalendarDate = formatDate(new Date());
+    let graphRange = "week";
+
+    //--------------------------------------------------
+    // 初期読み込み
+    //  画面に必要なボタンやフォームのイベントを登録して、初期表示を行う
+    //--------------------------------------------------
+    document.addEventListener("DOMContentLoaded", function() {
+      document.querySelector("#today-label").textContent = formatJapaneseDate(new Date());
+      document.querySelector("#diary-form").addEventListener("submit", saveEntry);
+      document.querySelector("#cancel-edit").addEventListener("click", resetForm);
+      document.querySelector("#menu-button").addEventListener("click", openMenu);
+      document.querySelector("#menu-backdrop").addEventListener("click", closeMenu);
+      document.querySelector("#prev-month").addEventListener("click", movePrevMonth);
+      document.querySelector("#next-month").addEventListener("click", moveNextMonth);
+      document.querySelector("#add-custom-tag").addEventListener("click", addCustomTag);
+      document.querySelector("#add-custom-mood").addEventListener("click", addCustomMood);
+      document.querySelector("#export-json").addEventListener("click", exportJson);
+      document.querySelector("#import-json").addEventListener("click", openImportFilePicker);
+      document.querySelector("#import-json-file").addEventListener("change", importJson);
+
+      document.querySelectorAll(".nav-button").forEach(function(button) {
+        button.addEventListener("click", changeScreen);
+      });
+
+      document.querySelectorAll(".pill-button").forEach(function(button) {
+        button.addEventListener("click", changeGraphRange);
+      });
+
+      renderAll();
+    });
+
+    //--------------------------------------------------
+    // renderAll()
+    //  保存データや選択状態を、全ての画面に反映する
+    //--------------------------------------------------
+    function renderAll() {
+      renderMoodButtons();
+      renderTagButtons();
+      renderCalendar();
+      renderSelectedEntries();
+      renderGraph();
+      renderCustomMoods();
+      renderCustomTags();
+      updateNavButtons();
+    }
+
+    //--------------------------------------------------
+    // changeScreen(event)
+    //  サイドメニューで選択された画面だけを表示する
+    //--------------------------------------------------
+    function changeScreen(event) {
+      currentScreen = event.currentTarget.dataset.screen;
+
+      document.querySelectorAll(".screen").forEach(function(screen) {
+        screen.classList.remove("is-active");
+      });
+
+      document.querySelector("#screen-" + currentScreen).classList.add("is-active");
+      closeMenu();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // saveEntry(event)
+    //  入力中の日記を新規保存、または既存の日記として更新する
+    //--------------------------------------------------
+    function saveEntry(event) {
+      event.preventDefault();
+
+      let entryId = document.querySelector("#entry-id").value;
+      let text = document.querySelector("#diary-text").value.trim();
+
+      if (text == "" && selectedTags.length == 0) {
+        alert("日記本文かタグを入力してください。");
+        return;
+      }
+
+      if (entryId == "") {
+        entries.unshift({
+          id: createId(),
+          date: formatDate(new Date()),
+          timestamp: new Date().toISOString(),
+          mood: selectedMood,
+          moodScore: getMoodScore(selectedMood),
+          tags: selectedTags.slice(),
+          text: text,
+        });
+      } else {
+        entries = entries.map(function(entry) {
+          if (entry.id != entryId) return entry;
+
+          return {
+            id: entry.id,
+            date: entry.date,
+            timestamp: entry.timestamp,
+            mood: selectedMood,
+            moodScore: getMoodScore(selectedMood),
+            tags: selectedTags.slice(),
+            text: text,
+          };
+        });
+      }
+
+      saveEntries();
+      resetForm();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // editEntry(entryId)
+    //  選択した日記の内容を記録画面のフォームに戻して編集できるようにする
+    //--------------------------------------------------
+    function editEntry(entryId) {
+      let entry = entries.find(function(item) {
+        return item.id == entryId;
+      });
+
+      if (!entry) return;
+
+      selectedMood = entry.mood;
+      selectedTags = entry.tags.slice();
+
+      document.querySelector("#entry-id").value = entry.id;
+      document.querySelector("#diary-text").value = entry.text;
+      document.querySelector("#save-button").textContent = "更新する";
+      document.querySelector("#cancel-edit").hidden = false;
+
+      currentScreen = "record";
+      document.querySelectorAll(".screen").forEach(function(screen) {
+        screen.classList.remove("is-active");
+      });
+      document.querySelector("#screen-record").classList.add("is-active");
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // deleteEntry(entryId)
+    //  選択した日記を削除する
+    //--------------------------------------------------
+    function deleteEntry(entryId) {
+      if (!confirm("この日記を削除します。よろしいですか？")) return;
+
+      entries = entries.filter(function(entry) {
+        return entry.id != entryId;
+      });
+
+      saveEntries();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // resetForm()
+    //  入力フォームを新規登録の状態に戻す
+    //--------------------------------------------------
+    function resetForm() {
+      selectedMood = "😊";
+      selectedTags = [];
+
+      document.querySelector("#entry-id").value = "";
+      document.querySelector("#diary-text").value = "";
+      document.querySelector("#save-button").textContent = "保存する";
+      document.querySelector("#cancel-edit").hidden = true;
+
+      renderMoodButtons();
+      renderTagButtons();
+    }
+
+    //--------------------------------------------------
+    // renderMoodButtons()
+    //  気分アイコンの選択ボタンを表示する
+    //--------------------------------------------------
+    function renderMoodButtons() {
+      let moodList = document.querySelector("#mood-list");
+      moodList.replaceChildren();
+
+      getAllMoods().forEach(function(mood) {
+        let button = document.createElement("button");
+        button.type = "button";
+        button.className = "mood-button";
+        button.textContent = mood.icon;
+        button.setAttribute("aria-label", "気分 " + mood.icon);
+
+        if (mood.icon == selectedMood) {
+          button.classList.add("is-selected");
+        }
+
+        button.addEventListener("click", function() {
+          selectedMood = mood.icon;
+          renderMoodButtons();
+        });
+
+        moodList.appendChild(button);
+      });
+    }
+
+    //--------------------------------------------------
+    // renderTagButtons()
+    //  固定タグとカスタムタグを選択ボタンとして表示する
+    //--------------------------------------------------
+    function renderTagButtons() {
+      let tagList = document.querySelector("#tag-list");
+      tagList.replaceChildren();
+
+      getAllTags().forEach(function(tag) {
+        let button = document.createElement("button");
+        button.type = "button";
+        button.className = "tag-button";
+        button.textContent = tag;
+
+        if (selectedTags.includes(tag)) {
+          button.classList.add("is-selected");
+        }
+
+        button.addEventListener("click", function() {
+          toggleTag(tag);
+        });
+
+        tagList.appendChild(button);
+      });
+    }
+
+    //--------------------------------------------------
+    // toggleTag(tag)
+    //  タグが未選択なら追加し、選択済みなら外す
+    //--------------------------------------------------
+    function toggleTag(tag) {
+      if (selectedTags.includes(tag)) {
+        selectedTags = selectedTags.filter(function(selectedTag) {
+          return selectedTag != tag;
+        });
+      } else {
+        selectedTags.push(tag);
+      }
+
+      renderTagButtons();
+    }
+
+    //--------------------------------------------------
+    // renderCalendar()
+    //  表示中の月に合わせてカレンダーを作成する
+    //--------------------------------------------------
+    function renderCalendar() {
+      let calendarGrid = document.querySelector("#calendar-grid");
+      let year = calendarDate.getFullYear();
+      let month = calendarDate.getMonth();
+      let firstDate = new Date(year, month, 1);
+      let startDate = new Date(year, month, 1 - firstDate.getDay());
+
+      document.querySelector("#calendar-month").textContent = year + "年 " + (month + 1) + "月";
+      calendarGrid.replaceChildren();
+
+      weekLabels.forEach(function(label) {
+        let weekday = document.createElement("div");
+        weekday.className = "weekday";
+        weekday.textContent = label;
+        calendarGrid.appendChild(weekday);
+      });
+
+      for (let i = 0; i < 42; i++) {
+        let date = new Date(startDate);
+        date.setDate(startDate.getDate() + i);
+
+        let dateText = formatDate(date);
+        let dayEntries = getEntriesByDate(dateText);
+        let button = document.createElement("button");
+        let number = document.createElement("span");
+        let moodArea = document.createElement("span");
+
+        button.type = "button";
+        button.className = "calendar-day";
+        button.dataset.date = dateText;
+        number.className = "day-number";
+        moodArea.className = "day-moods";
+
+        number.textContent = date.getDate();
+
+        if (date.getMonth() != month) {
+          button.classList.add("is-other-month");
+        }
+
+        if (dateText == selectedCalendarDate) {
+          button.classList.add("is-selected");
+        }
+
+        if (dayEntries.length > 0) {
+          button.classList.add("has-entry");
+        }
+
+        button.addEventListener("click", function() {
+          selectedCalendarDate = dateText;
+          renderCalendar();
+          renderSelectedEntries();
+        });
+
+        dayEntries.slice(0, 5).forEach(function(entry) {
+          let moodNode = document.createElement("span");
+          moodNode.className = "day-mood";
+          moodNode.textContent = entry.mood;
+          moodArea.appendChild(moodNode);
+        });
+
+        if (dayEntries.length > 5) {
+          let countNode = document.createElement("span");
+          countNode.className = "day-count";
+          countNode.textContent = "+" + String(dayEntries.length - 5);
+          moodArea.appendChild(countNode);
+        }
+
+        button.appendChild(number);
+        button.appendChild(moodArea);
+        calendarGrid.appendChild(button);
+      }
+    }
+
+    //--------------------------------------------------
+    // renderSelectedEntries()
+    //  カレンダーで選択している日の投稿一覧を表示する
+    //--------------------------------------------------
+    function renderSelectedEntries() {
+      let list = document.querySelector("#selected-entry-list");
+      let dayEntries = getEntriesByDate(selectedCalendarDate);
+
+      document.querySelector("#selected-date-title").textContent =
+        formatJapaneseDate(new Date(selectedCalendarDate + "T00:00:00"));
+      list.replaceChildren();
+
+      if (dayEntries.length == 0) {
+        let empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "この日の記録はまだありません。";
+        list.appendChild(empty);
+        return;
+      }
+
+      dayEntries.forEach(function(entry) {
+        list.appendChild(createEntryCard(entry));
+      });
+    }
+
+    //--------------------------------------------------
+    // createEntryCard(entry)
+    //  投稿一覧に表示する日記カードを作成する
+    //--------------------------------------------------
+    function createEntryCard(entry) {
+      let card = document.createElement("article");
+      let meta = document.createElement("div");
+      let mood = document.createElement("span");
+      let time = document.createElement("span");
+      let text = document.createElement("div");
+      let tagArea = document.createElement("div");
+      let actionArea = document.createElement("div");
+      let editButton = document.createElement("button");
+      let deleteButton = document.createElement("button");
+
+      card.className = "entry-card";
+      meta.className = "entry-meta";
+      mood.className = "entry-mood";
+      text.className = "entry-text";
+      tagArea.className = "entry-tags";
+      actionArea.className = "small-actions";
+
+      mood.textContent = entry.mood;
+      time.textContent = formatTime(entry.timestamp);
+      text.textContent = entry.text == "" ? "本文なし" : entry.text;
+
+      entry.tags.forEach(function(tag) {
+        let tagNode = document.createElement("span");
+        tagNode.className = "entry-tag";
+        tagNode.textContent = tag;
+        tagArea.appendChild(tagNode);
+      });
+
+      editButton.type = "button";
+      editButton.textContent = "編集";
+      editButton.addEventListener("click", function() {
+        editEntry(entry.id);
+      });
+
+      deleteButton.type = "button";
+      deleteButton.textContent = "削除";
+      deleteButton.addEventListener("click", function() {
+        deleteEntry(entry.id);
+      });
+
+      meta.appendChild(mood);
+      meta.appendChild(time);
+      actionArea.appendChild(editButton);
+      actionArea.appendChild(deleteButton);
+      card.appendChild(meta);
+      card.appendChild(text);
+      card.appendChild(tagArea);
+      card.appendChild(actionArea);
+
+      return card;
+    }
+
+    //--------------------------------------------------
+    // renderGraph()
+    //  期間内で多く使われた気分・タグ・投稿数を集計して表示する
+    //--------------------------------------------------
+    function renderGraph() {
+      let summary = getSummaryData();
+
+      document.querySelector("#graph-range-title").textContent =
+        graphRange == "week" ? "直近7日間の振り返り" : "直近30日間の振り返り";
+
+      document.querySelector("#summary-entry-count").textContent = String(summary.entries.length);
+      document.querySelector("#summary-day-count").textContent = String(summary.activeDays.length);
+      document.querySelector("#summary-top-mood").textContent =
+        summary.moodRanks.length == 0 ? "-" : summary.moodRanks[0].name;
+      document.querySelector("#summary-message").textContent = createSummaryMessage(summary);
+
+      renderRankList("#mood-rank-list", summary.moodRanks, "mood");
+      renderRankList("#tag-rank-list", summary.tagRanks, "tag");
+    }
+
+    //--------------------------------------------------
+    // renderRankList(selector, ranks, type)
+    //  気分やタグの出現回数を横棒で表示する
+    //--------------------------------------------------
+    function renderRankList(selector, ranks, type) {
+      let list = document.querySelector(selector);
+      list.replaceChildren();
+
+      if (ranks.length == 0) {
+        let empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "この期間の記録はまだありません。";
+        list.appendChild(empty);
+        return;
+      }
+
+      let maxCount = ranks[0].count;
+
+      ranks.slice(0, 8).forEach(function(rank) {
+        let row = document.createElement("div");
+        let label = document.createElement("span");
+        let bar = document.createElement("span");
+        let fill = document.createElement("span");
+        let count = document.createElement("span");
+
+        row.className = type == "tag" ? "rank-row is-tag" : "rank-row";
+        label.className = type == "tag" ? "rank-label is-tag" : "rank-label";
+        bar.className = "rank-bar";
+        fill.className = "rank-fill";
+        count.className = "rank-count";
+
+        label.textContent = rank.name;
+        fill.style.width = String((rank.count / maxCount) * 100) + "%";
+        count.textContent = String(rank.count) + "回";
+
+        bar.appendChild(fill);
+        row.appendChild(label);
+        row.appendChild(bar);
+        row.appendChild(count);
+        list.appendChild(row);
+      });
+    }
+
+    //--------------------------------------------------
+    // changeGraphRange(event)
+    //  気分グラフの表示期間を週または月に切り替える
+    //--------------------------------------------------
+    function changeGraphRange(event) {
+      graphRange = event.currentTarget.dataset.range;
+
+      document.querySelectorAll(".pill-button").forEach(function(button) {
+        button.classList.toggle("is-active", button.dataset.range == graphRange);
+      });
+
+      renderGraph();
+    }
+
+    //--------------------------------------------------
+    // renderCustomMoods()
+    //  設定画面に追加済みの気分アイコンを表示する
+    //--------------------------------------------------
+    function renderCustomMoods() {
+      let list = document.querySelector("#custom-mood-list");
+      list.replaceChildren();
+
+      if (customMoods.length == 0) {
+        let empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "追加したアイコンはまだありません。";
+        list.appendChild(empty);
+        return;
+      }
+
+      customMoods.forEach(function(mood) {
+        let row = document.createElement("div");
+        let icon = document.createElement("span");
+        let button = document.createElement("button");
+
+        row.className = "custom-mood-row";
+        icon.textContent = mood.icon;
+        button.type = "button";
+        button.className = "delete-mood";
+        button.textContent = "削除";
+        button.addEventListener("click", function() {
+          deleteCustomMood(mood.icon);
+        });
+
+        row.appendChild(icon);
+        row.appendChild(button);
+        list.appendChild(row);
+      });
+    }
+
+    //--------------------------------------------------
+    // addCustomMood()
+    //  入力された絵文字を気分アイコンに追加する
+    //--------------------------------------------------
+    function addCustomMood() {
+      let input = document.querySelector("#custom-mood-input");
+      let icon = input.value.trim();
+
+      if (icon == "") return;
+
+      if (getAllMoods().some(function(mood) {
+        return mood.icon == icon;
+      })) {
+        alert("同じアイコンがあります。");
+        return;
+      }
+
+      customMoods.push({
+        icon: icon,
+        score: 3,
+      });
+
+      input.value = "";
+      saveCustomMoods();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // deleteCustomMood(icon)
+    //  追加した気分アイコンを削除する
+    //--------------------------------------------------
+    function deleteCustomMood(icon) {
+      if (!confirm("アイコン「" + icon + "」を削除します。よろしいですか？")) return;
+
+      customMoods = customMoods.filter(function(mood) {
+        return mood.icon != icon;
+      });
+
+      if (selectedMood == icon) {
+        selectedMood = "😊";
+      }
+
+      saveCustomMoods();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // renderCustomTags()
+    //  設定画面にカスタムタグ一覧を表示する
+    //--------------------------------------------------
+    function renderCustomTags() {
+      let list = document.querySelector("#custom-tag-list");
+      list.replaceChildren();
+
+      if (customTags.length == 0) {
+        let empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "カスタムタグはまだありません。";
+        list.appendChild(empty);
+        return;
+      }
+
+      customTags.forEach(function(tag) {
+        let row = document.createElement("div");
+        let name = document.createElement("span");
+        let button = document.createElement("button");
+
+        row.className = "custom-tag-row";
+        name.textContent = tag;
+        button.type = "button";
+        button.className = "delete-tag";
+        button.textContent = "削除";
+        button.addEventListener("click", function() {
+          deleteCustomTag(tag);
+        });
+
+        row.appendChild(name);
+        row.appendChild(button);
+        list.appendChild(row);
+      });
+    }
+
+    //--------------------------------------------------
+    // addCustomTag()
+    //  入力されたタグ名をカスタムタグに追加する
+    //--------------------------------------------------
+    function addCustomTag() {
+      let input = document.querySelector("#custom-tag-input");
+      let tag = input.value.trim();
+
+      if (tag == "") return;
+
+      if (getAllTags().includes(tag)) {
+        alert("同じ名前のタグがあります。");
+        return;
+      }
+
+      customTags.push(tag);
+      input.value = "";
+      saveCustomTags();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // deleteCustomTag(tag)
+    //  カスタムタグを削除し、投稿側からもそのタグを取り除く
+    //--------------------------------------------------
+    function deleteCustomTag(tag) {
+      if (!confirm("タグ「" + tag + "」を削除します。よろしいですか？")) return;
+
+      customTags = customTags.filter(function(customTag) {
+        return customTag != tag;
+      });
+
+      selectedTags = selectedTags.filter(function(selectedTag) {
+        return selectedTag != tag;
+      });
+
+      entries = entries.map(function(entry) {
+        entry.tags = entry.tags.filter(function(entryTag) {
+          return entryTag != tag;
+        });
+        return entry;
+      });
+
+      saveCustomTags();
+      saveEntries();
+      renderAll();
+    }
+
+    //--------------------------------------------------
+    // JSONインポート・エクスポート
+    //  端末間で日記データを移行するためのJSONファイルを扱う
+    //--------------------------------------------------
+    function exportJson() {
+      let exportData = {
+        app: "mood-journal",
+        version: EXPORT_VERSION,
+        exportedAt: new Date().toISOString(),
+        entries: entries,
+        customTags: customTags,
+        customMoods: customMoods,
+      };
+      let json = JSON.stringify(exportData, null, 2);
+      let blob = new Blob([json], { type: "application/json" });
+      let url = URL.createObjectURL(blob);
+      let link = document.createElement("a");
+
+      link.href = url;
+      link.download = "mood-journal-" + formatDate(new Date()) + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function openImportFilePicker() {
+      document.querySelector("#import-json-file").click();
+    }
+
+    function importJson(event) {
+      let file = event.target.files[0];
+
+      if (!file) return;
+
+      let reader = new FileReader();
+
+      reader.addEventListener("load", function() {
+        try {
+          let parsedData = JSON.parse(String(reader.result));
+          let normalizedData = normalizeImportData(parsedData);
+          let entryCount = normalizedData.entries.length;
+
+          if (
+            entryCount == 0 &&
+            normalizedData.customTags.length == 0 &&
+            normalizedData.customMoods.length == 0
+          ) {
+            alert("読み込めるデータがありませんでした。");
+            return;
+          }
+
+          if (!confirm("JSONの内容を現在のデータに取り込みます。よろしいですか？")) return;
+
+          mergeImportedData(normalizedData);
+          saveEntries();
+          saveCustomTags();
+          saveCustomMoods();
+          resetForm();
+          renderAll();
+          alert("JSONを読み込みました。日記 " + entryCount + "件を取り込み対象として確認しました。");
+        } catch {
+          alert("JSONファイルを読み込めませんでした。ファイルの内容を確認してください。");
+        } finally {
+          event.target.value = "";
+        }
+      });
+
+      reader.addEventListener("error", function() {
+        alert("ファイルの読み込みに失敗しました。");
+        event.target.value = "";
+      });
+
+      reader.readAsText(file);
+    }
+
+    function normalizeImportData(data) {
+      if (Array.isArray(data)) {
+        return {
+          entries: normalizeEntries(data),
+          customTags: [],
+          customMoods: [],
+        };
+      }
+
+      if (!data || typeof data != "object") {
+        throw new Error("Invalid import data");
+      }
+
+      return {
+        entries: normalizeEntries(data.entries),
+        customTags: normalizeCustomTags(data.customTags),
+        customMoods: normalizeCustomMoods(data.customMoods),
+      };
+    }
+
+    function mergeImportedData(importData) {
+      let entryMap = {};
+
+      entries.concat(importData.entries).forEach(function(entry) {
+        entryMap[entry.id] = entry;
+      });
+
+      entries = Object.keys(entryMap).map(function(id) {
+        return entryMap[id];
+      }).sort(function(a, b) {
+        return new Date(b.timestamp) - new Date(a.timestamp);
+      });
+
+      customTags = uniqueStrings(customTags.concat(importData.customTags));
+
+      let moodMap = {};
+      customMoods.concat(importData.customMoods).forEach(function(mood) {
+        moodMap[mood.icon] = mood;
+      });
+      customMoods = Object.keys(moodMap).map(function(icon) {
+        return moodMap[icon];
+      });
+    }
+
+    function normalizeEntries(value) {
+      if (!Array.isArray(value)) return [];
+
+      return value.map(function(entry) {
+        if (!entry || typeof entry != "object") return null;
+
+        let timestamp = typeof entry.timestamp == "string" ? entry.timestamp : new Date().toISOString();
+        let date = typeof entry.date == "string" && isValidDateText(entry.date)
+          ? entry.date
+          : formatDate(new Date(timestamp));
+        let mood = typeof entry.mood == "string" && entry.mood.trim() != "" ? entry.mood : "😊";
+        let tags = normalizeCustomTags(entry.tags);
+
+        return {
+          id: typeof entry.id == "string" && entry.id.trim() != "" ? entry.id : createId(),
+          date: date,
+          timestamp: timestamp,
+          mood: mood,
+          moodScore: typeof entry.moodScore == "number" ? entry.moodScore : getMoodScore(mood),
+          tags: tags,
+          text: typeof entry.text == "string" ? entry.text : "",
+        };
+      }).filter(function(entry) {
+        return entry && isValidDateText(entry.date) && !Number.isNaN(new Date(entry.timestamp).getTime());
+      });
+    }
+
+    function normalizeCustomTags(value) {
+      if (!Array.isArray(value)) return [];
+
+      return uniqueStrings(value.map(function(tag) {
+        return typeof tag == "string" ? tag.trim() : "";
+      }).filter(function(tag) {
+        return tag != "";
+      }));
+    }
+
+    function normalizeCustomMoods(value) {
+      if (!Array.isArray(value)) return [];
+
+      return value.map(function(mood) {
+        if (typeof mood == "string") {
+          return {
+            icon: mood.trim(),
+            score: 3,
+          };
+        }
+
+        if (!mood || typeof mood != "object" || typeof mood.icon != "string") return null;
+
+        return {
+          icon: mood.icon.trim(),
+          score: typeof mood.score == "number" ? mood.score : 3,
+        };
+      }).filter(function(mood) {
+        return mood && mood.icon != "" && !defaultMoods.some(function(defaultMood) {
+          return defaultMood.icon == mood.icon;
+        });
+      });
+    }
+
+    function uniqueStrings(values) {
+      let seen = {};
+
+      return values.filter(function(value) {
+        if (seen[value]) return false;
+        seen[value] = true;
+        return true;
+      });
+    }
+
+    function isValidDateText(value) {
+      return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(value + "T00:00:00").getTime());
+    }
+
+    //--------------------------------------------------
+    // movePrevMonth()
+    //  カレンダーを前月に移動する
+    //--------------------------------------------------
+    function movePrevMonth() {
+      calendarDate.setMonth(calendarDate.getMonth() - 1);
+      renderCalendar();
+    }
+
+    //--------------------------------------------------
+    // moveNextMonth()
+    //  カレンダーを翌月に移動する
+    //--------------------------------------------------
+    function moveNextMonth() {
+      calendarDate.setMonth(calendarDate.getMonth() + 1);
+      renderCalendar();
+    }
+
+    //--------------------------------------------------
+    // openMenu() / closeMenu()
+    //  スマートフォン表示のサイドメニューを開閉する
+    //--------------------------------------------------
+    function openMenu() {
+      document.querySelector("#side-menu").classList.add("is-open");
+      document.querySelector("#menu-backdrop").classList.add("is-open");
+    }
+
+    function closeMenu() {
+      document.querySelector("#side-menu").classList.remove("is-open");
+      document.querySelector("#menu-backdrop").classList.remove("is-open");
+    }
+
+    //--------------------------------------------------
+    // updateNavButtons()
+    //  現在表示している画面のメニューボタンをハイライトする
+    //--------------------------------------------------
+    function updateNavButtons() {
+      document.querySelectorAll(".nav-button").forEach(function(button) {
+        button.classList.toggle("is-active", button.dataset.screen == currentScreen);
+      });
+    }
+
+    //--------------------------------------------------
+    // getSummaryData()
+    //  AIにも渡しやすい形で、期間内の投稿・気分・タグを集計する
+    //--------------------------------------------------
+    function getSummaryData() {
+      let dayCount = graphRange == "week" ? 7 : 30;
+      let startDate = new Date();
+      let moodCounts = {};
+      let tagCounts = {};
+      let activeDayMap = {};
+
+      startDate.setDate(startDate.getDate() - (dayCount - 1));
+      startDate.setHours(0, 0, 0, 0);
+
+      let rangeEntries = entries.filter(function(entry) {
+        return new Date(entry.date + "T00:00:00") >= startDate;
+      });
+
+      rangeEntries.forEach(function(entry) {
+        activeDayMap[entry.date] = true;
+        moodCounts[entry.mood] = (moodCounts[entry.mood] || 0) + 1;
+
+        entry.tags.forEach(function(tag) {
+          tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+        });
+      });
+
+      return {
+        range: graphRange,
+        dayCount: dayCount,
+        entries: rangeEntries,
+        activeDays: Object.keys(activeDayMap),
+        moodRanks: createRanks(moodCounts),
+        tagRanks: createRanks(tagCounts),
+      };
+    }
+
+    //--------------------------------------------------
+    // createRanks(counts)
+    //  {名前: 回数} の形のデータを、回数が多い順の配列に変換する
+    //--------------------------------------------------
+    function createRanks(counts) {
+      return Object.keys(counts).map(function(name) {
+        return {
+          name: name,
+          count: counts[name],
+        };
+      }).sort(function(a, b) {
+        return b.count - a.count;
+      });
+    }
+
+    //--------------------------------------------------
+    // createSummaryMessage(summary)
+    //  集計結果から、人が読むための短い振り返り文を作る
+    //--------------------------------------------------
+    function createSummaryMessage(summary) {
+      let rangeText = summary.range == "week" ? "今週" : "この30日間";
+
+      if (summary.entries.length == 0) {
+        return rangeText + "はまだ記録がありません。日記が増えると、よく出た気分やタグがここに表示されます。";
+      }
+
+      let topMood = summary.moodRanks[0] ? summary.moodRanks[0].name : "-";
+      let topTag = summary.tagRanks[0] ? "「" + summary.tagRanks[0].name + "」" : "タグなし";
+
+      return rangeText + "は" + summary.entries.length + "件の記録があり、気分は" + topMood +
+        "が一番多く使われていました。タグでは" + topTag + "が目立っています。";
+    }
+
+    //--------------------------------------------------
+    // getEntriesByDate(dateText)
+    //  指定日の投稿だけを新しい順で返す
+    //--------------------------------------------------
+    function getEntriesByDate(dateText) {
+      return entries.filter(function(entry) {
+        return entry.date == dateText;
+      }).sort(function(a, b) {
+        return new Date(b.timestamp) - new Date(a.timestamp);
+      });
+    }
+
+    //--------------------------------------------------
+    // getAllTags()
+    //  固定タグとカスタムタグをまとめて返す
+    //--------------------------------------------------
+    function getAllTags() {
+      return defaultTags.concat(customTags);
+    }
+
+    //--------------------------------------------------
+    // getAllMoods()
+    //  初期アイコンと追加アイコンをまとめて返す
+    //--------------------------------------------------
+    function getAllMoods() {
+      return defaultMoods.concat(customMoods);
+    }
+
+    //--------------------------------------------------
+    // getMoodScore(moodIcon)
+    //  気分アイコンをグラフ用の数値に変換する
+    //--------------------------------------------------
+    function getMoodScore(moodIcon) {
+      let mood = getAllMoods().find(function(item) {
+        return item.icon == moodIcon;
+      });
+
+      return mood ? mood.score : 3;
+    }
+
+    //--------------------------------------------------
+    // localStorage関連
+    //  日記データとカスタムタグをブラウザ内に保存・読み込みする
+    //--------------------------------------------------
+    function saveEntries() {
+      localStorage.setItem(ENTRY_KEY, JSON.stringify(entries));
+    }
+
+    function loadEntries() {
+      try {
+        let savedEntries = JSON.parse(localStorage.getItem(ENTRY_KEY));
+        return Array.isArray(savedEntries) ? savedEntries : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomTags() {
+      localStorage.setItem(CUSTOM_TAG_KEY, JSON.stringify(customTags));
+    }
+
+    function loadCustomTags() {
+      try {
+        let savedTags = JSON.parse(localStorage.getItem(CUSTOM_TAG_KEY));
+        return Array.isArray(savedTags) ? savedTags : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCustomMoods() {
+      localStorage.setItem(CUSTOM_MOOD_KEY, JSON.stringify(customMoods));
+    }
+
+    function loadCustomMoods() {
+      try {
+        let savedMoods = JSON.parse(localStorage.getItem(CUSTOM_MOOD_KEY));
+        if (!Array.isArray(savedMoods)) return [];
+
+        return savedMoods.filter(function(mood) {
+          return mood && typeof mood.icon == "string" && mood.icon.trim() != "";
+        }).map(function(mood) {
+          return {
+            icon: mood.icon,
+            score: typeof mood.score == "number" ? mood.score : 3,
+          };
+        });
+      } catch {
+        return [];
+      }
+    }
+
+    //--------------------------------------------------
+    // 日付・ID作成
+    //  画面表示や保存に使う文字列を作る
+    //--------------------------------------------------
+    function formatDate(date) {
+      let year = date.getFullYear();
+      let month = String(date.getMonth() + 1).padStart(2, "0");
+      let day = String(date.getDate()).padStart(2, "0");
+
+      return year + "-" + month + "-" + day;
+    }
+
+    function formatJapaneseDate(date) {
+      return date.getFullYear() + "年" + (date.getMonth() + 1) + "月" + date.getDate() + "日";
+    }
+
+    function formatTime(timestamp) {
+      let date = new Date(timestamp);
+      let hour = String(date.getHours()).padStart(2, "0");
+      let minute = String(date.getMinutes()).padStart(2, "0");
+
+      return hour + ":" + minute;
+    }
+
+    function createId() {
+      return String(Date.now()) + "-" + String(Math.floor(Math.random() * 100000));
+    }
+  </script>
+</body>
+</html>
